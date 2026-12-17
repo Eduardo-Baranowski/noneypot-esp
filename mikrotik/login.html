@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#123047">
+  <title>Portal do laboratório</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#152532;background:#eef3f6}
+    *{box-sizing:border-box}
+    body{margin:0;padding:1rem;min-height:100vh;display:grid;place-items:center}
+    main{width:min(100%,760px);background:#fff;border:1px solid #cbd5dc;border-radius:14px;padding:1rem;box-shadow:0 8px 28px #16324a18}
+    h1{font-size:1.3rem;margin:.2rem 0 .8rem}
+    p{line-height:1.5;color:#465761}
+    iframe{display:block;width:100%;height:min(76vh,760px);min-height:560px;border:0;border-radius:8px;background:#fff}
+    #status{min-height:1.5rem;margin:.6rem 0 0;font-weight:600}
+    .error{color:#a12622}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Rede educacional do laboratório</h1>
+  <p>Leia o aviso no portal abaixo. Ao aceitar, o ESP registra o consentimento e o MikroTik libera uma sessão de teste limitada.</p>
+  $(if error)<p class="error" role="alert">$(error)</p>$(endif)
+  <iframe id="portal" title="Aviso e consentimento do laboratório"
+          src="http://192.168.88.253/?mode=captive"></iframe>
+  <p id="status" role="status" aria-live="polite">Aguardando o consentimento no portal.</p>
+
+  <a id="trial-login"
+     href="$(link-login-only)?dst=$(link-orig-esc)&amp;username=T-$(mac-esc)"
+     hidden>Iniciar sessão de teste</a>
+</main>
+<script>
+(() => {
+  const portalOrigin = 'http://192.168.88.253';
+  const frame = document.getElementById('portal');
+  const status = document.getElementById('status');
+  let submitted = false;
+
+  window.addEventListener('message', (event) => {
+    if (event.origin !== portalOrigin || event.source !== frame.contentWindow) return;
+    if (!event.data || event.data.type !== 'honeypot-consent' || submitted) return;
+
+    submitted = true;
+    status.textContent = 'Consentimento registrado. Liberando a sessão de teste…';
+    window.location.assign(document.getElementById('trial-login').href);
+  });
+
+  frame.addEventListener('error', () => {
+    status.textContent = 'Não foi possível abrir o ESP. Confira se ele está ligado e se o endereço reservado está correto.';
+    status.classList.add('error');
+  });
+})();
+</script>
+</body>
+</html>
